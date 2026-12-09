@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"shanglizcpj.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+
+
+
+
+
+
+
+
+<meta property="og:site_name" content="张陈培骥的个人博客">
+
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="张陈培骥">
+<meta name="twitter:card" content="summary">
+
+
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>链表反转为什么要先存 next？从指针到双臂取放 | 张陈培骥的个人博客</title>
+
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+
+<link rel="canonical" href="https://shanglizcpj.github.io/2026/12/08/linked-list-and-docking/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="链表反转为什么要先存 next？从指针到双臂取放">
+<meta property="og:url" content="https://shanglizcpj.github.io/2026/12/08/linked-list-and-docking/">
+<meta name="description" content="今天我拿着一段 C 代码问：反转链表能不能画出来？我还对照了双臂取放方案重做前后的两张幻灯片，想看看任务和技术路径有没有讲清楚。两件事里都有一个容易被略过的问题：做完眼前这一步，后面还能不能接着走？">
+<meta property="og:description" content="今天我拿着一段 C 代码问：反转链表能不能画出来？我还对照了双臂取放方案重做前后的两张幻灯片，想看看任务和技术路径有没有讲清楚。两件事里都有一个容易被略过的问题：做完眼前这一步，后面还能不能接着走？">
+<meta property="article:published_time" content="2026-12-08T14:00:00Z">
+<meta property="article:modified_time" content="2026-12-09T00:32:10Z">
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">张陈培骥的个人博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">软件工程学习记录</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+
+
+          <div class="content post posts-expand">
+
+
+
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+<link itemprop="mainEntityOfPage" href="https://shanglizcpj.github.io/2026/12/08/linked-list-and-docking/">
+<header class="post-header"><h1 class="post-title" itemprop="name headline">链表反转为什么要先存 next？从指针到双臂取放</h1><div class="post-meta"><span class="post-meta-item">发表于 <time itemprop="dateCreated datePublished" datetime="2026-12-08T22:00:00+08:00">2026-12-08</time></span><span class="post-meta-item">分类于 <a href="/categories/学习实践/">学习实践</a></span></div></header>
+<div class="post-body" itemprop="articleBody"><p>今天我拿着一段 C 代码问：反转链表能不能画出来？我还对照了双臂取放方案重做前后的两张幻灯片，想看看任务和技术路径有没有讲清楚。两件事里都有一个容易被略过的问题：做完眼前这一步，后面还能不能接着走？</p>
+<h2 id="section-1">链表：改箭头前，先保存原来的出口</h2>
+<p>反转 <code>1 → 2 → 3 → NULL</code> 时，可以把这些节点看成两段。开始时，<code>first</code> 指向已经反转的部分（为空），<code>second</code> 指向还没处理的部分（从节点 1 开始）。</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>second <span class="op">!=</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    third <span class="op">=</span> second<span class="op">-&gt;</span>next<span class="op">;</span>  <span class="co">// 先记下剩余链表从哪里开始</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    second<span class="op">-&gt;</span>next <span class="op">=</span> first<span class="op">;</span>  <span class="co">// 把当前节点接到已反转部分的最前面</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    first <span class="op">=</span> second<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    second <span class="op">=</span> third<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>每轮结束后，两段链表是这样的：</p>
+<table>
+<thead>
+<tr class="header">
+<th>处理完的节点</th>
+<th>已反转：从 first 开始</th>
+<th>待处理：从 second 开始</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>还未开始</td>
+<td>空</td>
+<td>1 → 2 → 3</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>1</td>
+<td>2 → 3</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>2 → 1</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td>3 → 2 → 1</td>
+<td>空</td>
+</tr>
+</tbody>
+</table>
+<p>第二轮最能说明顺序为什么重要：节点 2 原来指向 3，改写之后就指向 1 了。如果先改箭头，再读取 <code>second-&gt;next</code>，读到的会是节点 1，程序也就失去了通往节点 3 的这条路径。画图时，先画出 <code>third</code> 保留的那根箭头，再改节点自己的 <code>next</code>，比背四行代码更容易看懂。</p>
+<p>括号匹配里也有个简短的反例：<code>([)]</code> 的左右括号各有两个，但遇到第一个右括号 <code>)</code> 时，栈顶是 <code>[</code>，所以仍然不匹配。统计数量和判断嵌套顺序是两件事。</p>
+<p>整理草稿时，另用独立 C17 示例检查了空链表、单节点和三节点，三项断言通过。三节点检查的是原节点地址和连接关系，因此能确认这个示例改的是指针，没有换节点。</p>
+<h2 id="section-2">双臂取放：停靠位置要让后续动作走得通</h2>
+<p>今天对照的方案里，左臂扶住浅口盒，右臂取出指定物品，再放到托盘。幻灯片要讲清楚的是：底盘停到了一个位置，不代表这个位置就适合取放。即使两只手各自都能到达目标姿态，右臂接近和退出时也可能和左臂或盒子发生干涉。</p>
+<p>我请 ChatGPT 对照两版说明，并渲染了一张单页视觉参考。为了让技术路线更好读，可以把几何规划和学习策略分开讲：先用已知物体位姿做几何规划基线，再把学习策略的接入单独列为待验证。第一步对照也可以很小：用同一场景、目标和规划器，只比较预设停靠位与经过双臂可行性筛选的停靠位，记录两臂关键姿态是否有解、整段轨迹能否通过检查，以及最早在哪个阶段失败。只有实际执行了完整取放，才统计放置是否成功。</p>
+<h2 id="section-3">这份记录的边界</h2>
+<p>链表和括号使用的是独立教学样例，不是我的课程提交或在线评测结果。双臂部分记录的是方案讨论和视觉参考稿；目前没有可核对的仿真、模型训练、推理或实机数据。当天本机 Codex 的代码改动和测试记录也未能核实，本篇没有把它们写进已完成事项。</p>
+</div>
+<footer class="post-footer"><div class="post-tags"><a href="/tags/%E5%AD%A6%E4%B9%A0%E5%AE%9E%E8%B7%B5/" rel="tag"># 学习实践</a><a href="/tags/C%E8%AF%AD%E8%A8%80/" rel="tag"># C语言</a><a href="/tags/%E6%9C%BA%E5%99%A8%E4%BA%BA/" rel="tag"># 机器人</a></div>
+<div class="post-nav"><div class="post-nav-item"><a href="/2026/12/07/learning-practice/" rel="prev">‹ 学习实践日报：工程经济学案例、机械臂复现与华为 ICT</a></div><div class="post-nav-item"><a href="/archives/">全部文章 ›</a></div></div></footer></article>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+
+
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel"><ol class="nav"><li class="nav-item"><a class="nav-link" href="#section-1"><span class="nav-text">链表：改箭头前，先保存原来的出口</span></a></li><li class="nav-item"><a class="nav-link" href="#section-2"><span class="nav-text">双臂取放：停靠位置要让后续动作走得通</span></a></li><li class="nav-item"><a class="nav-link" href="#section-3"><span class="nav-text">这份记录的边界</span></a></li></ol></div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">张陈培骥</p>
+  <div class="site-description" itemprop="description">记录编程学习与项目实践</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+
+          <span class="site-state-item-count">56</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">112</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+
+
+
+
+<div class="copyright">
+
+  &copy;
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">张陈培骥</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
