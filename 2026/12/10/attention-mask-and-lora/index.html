@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"shanglizcpj.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+
+
+
+
+
+
+
+
+<meta property="og:site_name" content="张陈培骥的个人博客">
+
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="张陈培骥">
+<meta name="twitter:card" content="summary">
+
+
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>谁能看见谁？从 Transformer 注意力到机械臂动作块 | 张陈培骥的个人博客</title>
+
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+
+<link rel="canonical" href="https://shanglizcpj.github.io/2026/12/10/attention-mask-and-lora/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="谁能看见谁？从 Transformer 注意力到机械臂动作块">
+<meta property="og:url" content="https://shanglizcpj.github.io/2026/12/10/attention-mask-and-lora/">
+<meta name="description" content="今天我先问了 Transformer 和 NLP 的关系，晚上又问了 LoRA 微调是什么。把这几个词放进同一个机械臂例子，问题就清楚多了：输入是图像、指令和当前关节状态，输出是一小段动作。**在计算这些动作时，哪部分信息能看见哪部分？** 这是注意力掩码管的事。至于适配新任务时要训练哪些参数，那是另一层问题。">
+<meta property="og:description" content="今天我先问了 Transformer 和 NLP 的关系，晚上又问了 LoRA 微调是什么。把这几个词放进同一个机械臂例子，问题就清楚多了：输入是图像、指令和当前关节状态，输出是一小段动作。**在计算这些动作时，哪部分信息能看见哪部分？** 这是注意力掩码管的事。至于适配新任务时要训练哪些参数，那是另一层问题。">
+<meta property="article:published_time" content="2026-12-10T14:00:00Z">
+<meta property="article:modified_time" content="2026-12-11T10:29:30Z">
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">张陈培骥的个人博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">软件工程学习记录</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+
+
+          <div class="content post posts-expand">
+
+
+
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+<link itemprop="mainEntityOfPage" href="https://shanglizcpj.github.io/2026/12/10/attention-mask-and-lora/">
+<header class="post-header"><h1 class="post-title" itemprop="name headline">谁能看见谁？从 Transformer 注意力到机械臂动作块</h1><div class="post-meta"><span class="post-meta-item">发表于 <time itemprop="dateCreated datePublished" datetime="2026-12-10T22:00:00+08:00">2026-12-10</time></span><span class="post-meta-item">分类于 <a href="/categories/学习实践/">学习实践</a></span></div></header>
+<div class="post-body" itemprop="articleBody"><p>今天我先问了 Transformer 和 NLP 的关系，晚上又问了 LoRA 微调是什么。把这几个词放进同一个机械臂例子，问题就清楚多了：输入是图像、指令和当前关节状态，输出是一小段动作。<strong>在计算这些动作时，哪部分信息能看见哪部分？</strong> 这是注意力掩码管的事。至于适配新任务时要训练哪些参数，那是另一层问题。</p>
+<h2 id="section-1">不是所有位置都只能往前看</h2>
+<p>GPT 式的自回归文本解码不能让当前位置读到后面的文本 token。机械臂不一定要照搬这条规则。以<a href="https://arxiv.org/html/2410.24164v1#A2">原版 π₀ 的架构说明</a>为例，模型把图像和文字指令放在一组，把当前机器人状态放在第二组，把同一动作块里的候选动作放在第三组。前面的组看不到后面的组，但同组内可以互相看见。</p>
+<p>下面把图像、指令和状态各简化成一个位置。行是「谁在看」，列是「能看谁」。</p>
+<table>
+<thead>
+<tr class="header">
+<th>谁在看</th>
+<th style="text-align: center;">图像</th>
+<th style="text-align: center;">指令</th>
+<th style="text-align: center;">当前状态</th>
+<th style="text-align: center;">动作候选 1</th>
+<th style="text-align: center;">动作候选 2</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>图像</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr class="even">
+<td>指令</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr class="odd">
+<td>当前状态</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr class="even">
+<td>动作候选 1</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr class="odd">
+<td>动作候选 2</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+</tbody>
+</table>
+<p>容易误解的是表格最后两行：候选 1 可以参考候选 2，不是因为机器人提前看见了未来，而是因为<strong>这两个动作都还没执行</strong>。原版 π₀ 用流匹配生成连续动作块：推理时从噪声出发，多步调整同一块动作，而不是像续写句子那样，一个离散 token 接一个地生成。这里说的是原版 π₀，不是所有 VLA 的通用做法。</p>
+<h2 id="section-2">只改一个数，看看谁会受影响</h2>
+<p>用一个助手复算过的合成例子，把五个位置的值设成 <code>[1, 2, 4, 8, 16]</code>。假定注意力分数取指数后得到权重 <code>[1, 2, 1, 1, 2]</code>，每一行只对自己能看见的列做加权平均。现在只把最后一个值从 16 改成 32，其他分数和值都不变。</p>
+<table>
+<thead>
+<tr class="header">
+<th>位置与掩码</th>
+<th style="text-align: right;">改前</th>
+<th style="text-align: right;">改后</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>指令，三组掩码</td>
+<td style="text-align: right;">5/3</td>
+<td style="text-align: right;">5/3</td>
+</tr>
+<tr class="even">
+<td>当前状态，三组掩码</td>
+<td style="text-align: right;">9/4</td>
+<td style="text-align: right;">9/4</td>
+</tr>
+<tr class="odd">
+<td>动作候选 1，三组掩码</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">81/7</td>
+</tr>
+<tr class="even">
+<td>动作候选 1，逐位置因果掩码</td>
+<td style="text-align: right;">17/5</td>
+<td style="text-align: right;">17/5</td>
+</tr>
+</tbody>
+</table>
+<p>第一种掩码下，动作候选 1 的分母仍是 7，最后一列值翻倍后，分子从 49 增加到 81。第二种掩码下，最后一列一开始就没参与计算，改再多也不影响结果。这个算例只验证掩码的作用，不是 π₀ 推理，也没有控制任何机械臂。</p>
+<h2 id="section-3">LoRA 改的是权重，不是可见范围</h2>
+<p><a href="https://arxiv.org/abs/2106.09685">LoRA 原论文</a>给了另一个好懂的切入点：冻结原权重，把需要学习的增量写成两个小矩阵的乘积。比如一个 4096 × 4096 的权重矩阵，选秩 8，两个矩阵共有 65,536 个可训练参数，约为直接更新这一个矩阵的 0.39%。这个比例只针对这一层的这个矩阵，不是整个模型的显存比例，也不是训练效果。</p>
+<p>把两件事分开以后，排查顺序就有了：想知道某个位置用了哪些输入，先查掩码；想知道训练改了哪些参数，再看 LoRA 加在哪些层。即使把 LoRA 加进注意力层，它能改变允许访问的位置如何打分，也不会让掩码禁掉的位置突然可见。</p>
+<h2 id="section-4">下一步</h2>
+<p>想把练习再推进一点，可以先把上面的五位置例子写成断言，再在公开实现里核对掩码的行列方向和动作块边界。等看到能复核的输入输出，再讨论是否值得做适配实验。本篇先记概念和算例，不记作模型训练或实机进展。</p>
+</div>
+<footer class="post-footer"><div class="post-tags"><a href="/tags/Transformer/" rel="tag"># Transformer</a><a href="/tags/VLA/" rel="tag"># VLA</a><a href="/tags/LoRA/" rel="tag"># LoRA</a></div>
+<div class="post-nav"><div class="post-nav-item"><a href="/2026/12/09/ring-buffer-and-labmentor/" rel="prev">‹ 循环队列为什么要空一格？从判满到实验助手复验</a></div><div class="post-nav-item"><a href="/archives/">全部文章 ›</a></div></div></footer></article>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+
+
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel"><ol class="nav"><li class="nav-item"><a class="nav-link" href="#section-1"><span class="nav-text">不是所有位置都只能往前看</span></a></li><li class="nav-item"><a class="nav-link" href="#section-2"><span class="nav-text">只改一个数，看看谁会受影响</span></a></li><li class="nav-item"><a class="nav-link" href="#section-3"><span class="nav-text">LoRA 改的是权重，不是可见范围</span></a></li><li class="nav-item"><a class="nav-link" href="#section-4"><span class="nav-text">下一步</span></a></li></ol></div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">张陈培骥</p>
+  <div class="site-description" itemprop="description">记录编程学习与项目实践</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+
+          <span class="site-state-item-count">58</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">115</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+
+
+
+
+<div class="copyright">
+
+  &copy;
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">张陈培骥</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
