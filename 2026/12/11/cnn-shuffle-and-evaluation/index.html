@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"shanglizcpj.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+
+
+
+
+
+
+
+
+<meta property="og:site_name" content="张陈培骥的个人博客">
+
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="张陈培骥">
+<meta name="twitter:card" content="summary">
+
+
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>同一张图，打乱顺序后预测会变吗？ | 张陈培骥的个人博客</title>
+
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+
+<link rel="canonical" href="https://shanglizcpj.github.io/2026/12/11/cnn-shuffle-and-evaluation/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="同一张图，打乱顺序后预测会变吗？">
+<meta property="og:url" content="https://shanglizcpj.github.io/2026/12/11/cnn-shuffle-and-evaluation/">
+<meta name="description" content="今天我问了两个连着的问题：打乱数据集对 CNN 有什么影响？同一张图的预测会不会变？用一个 shuffle 开关来回答容易混淆三件事：训练时先看哪批图、评估时哪些图凑成一批，以及哪些图一开始就被划到了测试集。">
+<meta property="og:description" content="今天我问了两个连着的问题：打乱数据集对 CNN 有什么影响？同一张图的预测会不会变？用一个 shuffle 开关来回答容易混淆三件事：训练时先看哪批图、评估时哪些图凑成一批，以及哪些图一开始就被划到了测试集。">
+<meta property="article:published_time" content="2026-12-11T14:00:00Z">
+<meta property="article:modified_time" content="2026-12-22T15:27:20Z">
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">张陈培骥的个人博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">软件工程学习记录</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+
+
+          <div class="content post posts-expand">
+
+
+
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+<link itemprop="mainEntityOfPage" href="https://shanglizcpj.github.io/2026/12/11/cnn-shuffle-and-evaluation/">
+<header class="post-header"><h1 class="post-title" itemprop="name headline">同一张图，打乱顺序后预测会变吗？</h1><div class="post-meta"><span class="post-meta-item">发表于 <time itemprop="dateCreated datePublished" datetime="2026-12-11T22:00:00+08:00">2026-12-11</time></span><span class="post-meta-item">分类于 <a href="/categories/学习实践/">学习实践</a></span></div></header>
+<div class="post-body" itemprop="articleBody"><p>今天我问了两个连着的问题：打乱数据集对 CNN 有什么影响？同一张图的预测会不会变？用一个 <code>shuffle</code> 开关来回答容易混淆三件事：训练时先看哪批图、评估时哪些图凑成一批，以及哪些图一开始就被划到了测试集。</p>
+<h2 id="section-1">重新训练：顺序变了，权重可能也会变</h2>
+<p>训练集不变，只调整每个小批次的样本顺序，梯度更新的顺序或组成就可能变。第一步更新完，第二步是在新权重上算的，所以最终得到的权重不一定一样，同一张图的预测也可能不同。想比较 <code>shuffle</code> 的影响，可以固定切分、初始权重、学习率和训练轮数，每组用同一套种子重复跑，再看测试成绩的差异是否超过波动。打乱输入时要把图片和它的标签一起移动。</p>
+<h2 id="section-2">固定模型：看同一张图和谁在一批</h2>
+<p>如果模型以彼此独立、确定的方式处理测试样本，重新排序只会改变输出顺序；按样本 ID 对齐，预测应该一致。但 BatchNorm 如果仍在用当前批次的统计量，一张图的结果就可能受同批其他图影响。</p>
+<p>把图像经过前面网络得到的激活值简化成四个数：A=4、B=1、C=9、D=6，每批两个。下面只算 A。假设缩放为 1、偏置为 0，表中把极小的数值稳定项带来的差别四舍五入。</p>
+<table>
+<thead>
+<tr class="header">
+<th>A 的搭档</th>
+<th style="text-align: right;">批均值</th>
+<th style="text-align: right;">用本批均值和方差</th>
+<th style="text-align: right;">用固定均值 5、方差 4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>B=1</td>
+<td style="text-align: right;">2.5</td>
+<td style="text-align: right;">约 +1</td>
+<td style="text-align: right;">约 −0.5</td>
+</tr>
+<tr class="even">
+<td>C=9</td>
+<td style="text-align: right;">6.5</td>
+<td style="text-align: right;">约 −1</td>
+<td style="text-align: right;">约 −0.5</td>
+</tr>
+</tbody>
+</table>
+<p>用 0 作玩具判定线，前一列会翻转，后一列不会。A 没变，模型权重也没变，变的是归一化用的统计量。把同一批里的 A、B 对调，不会改变它们的均值。对使用默认运行统计的 PyTorch BatchNorm，评估前要 <code>model.eval()</code>；<code>torch.inference_mode()</code> 不会替你切换模式。如果该层设了 <code>track_running_stats=False</code>，评估时仍会用批统计。参考 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.batchnorm.BatchNorm2d.html">BatchNorm2d</a> 和 <a href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad_mode.inference_mode.html">inference_mode</a>。</p>
+<h2 id="section-3">划分视频：别让测试集考训练时看过的片段</h2>
+<p>把这个问题放到机械臂视频上：假设 A、B、C、D 是四段采集轨迹，每段两帧，A、C 标签为 1，B、D 为 0。让一个玩具预测器只记轨迹签名，没见过的轨迹一律猜 0。</p>
+<table>
+<thead>
+<tr class="header">
+<th>怎么分</th>
+<th>训练帧</th>
+<th>测试帧</th>
+<th style="text-align: right;">答对</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>每段各取一帧</td>
+<td>A0、B0、C0、D0</td>
+<td>A1、B1、C1、D1</td>
+<td style="text-align: right;">4/4</td>
+</tr>
+<tr class="even">
+<td>整段留出</td>
+<td>A0、A1、B0、B1</td>
+<td>C0、C1、D0、D1</td>
+<td style="text-align: right;">2/4</td>
+</tr>
+</tbody>
+</table>
+<p>两组测试都只有四帧、正负各半。第一组的满分来自提前见过所有轨迹；第二组只靠默认猜测答对了 D 的两帧。真实视频没有显式轨迹签名，模型却可能从相似背景和相邻帧走同样的捷径。想测新轨迹，先按整段分，再在训练集内打乱完整样本或窗口，保留窗口内部的时间顺序。想声称能泛化到新相机或新场景，还要按那个层级留出，光留不同轨迹不够。</p>
+<h2 id="section-4">下一步怎么查</h2>
+<p>如果遇到“只改 shuffle，分数就变了”，先固定模型和测试集，按样本 ID 对齐两次输出，再检查评估模式、批组成和预处理。之后分别做训练顺序对照与分组划分对照，每次只改一件事。上面两个例子只复算了归一化和预测规则，没有训练 CNN、推理真实视频或运行机械臂。</p>
+</div>
+<footer class="post-footer"><div class="post-tags"><a href="/tags/CNN/" rel="tag"># CNN</a><a href="/tags/PyTorch/" rel="tag"># PyTorch</a><a href="/tags/VLA/" rel="tag"># VLA</a></div>
+<div class="post-nav"><div class="post-nav-item"><a href="/2026/12/10/attention-mask-and-lora/" rel="prev">‹ 谁能看见谁？从 Transformer 注意力到机械臂动作块</a></div><div class="post-nav-item"><a href="/2026/12/12/evaluation-evidence/" rel="next">评估表填好了，为什么还不能报分？ ›</a></div></div></footer></article>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+
+
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel"><ol class="nav"><li class="nav-item"><a class="nav-link" href="#section-1"><span class="nav-text">重新训练：顺序变了，权重可能也会变</span></a></li><li class="nav-item"><a class="nav-link" href="#section-2"><span class="nav-text">固定模型：看同一张图和谁在一批</span></a></li><li class="nav-item"><a class="nav-link" href="#section-3"><span class="nav-text">划分视频：别让测试集考训练时看过的片段</span></a></li><li class="nav-item"><a class="nav-link" href="#section-4"><span class="nav-text">下一步怎么查</span></a></li></ol></div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">张陈培骥</p>
+  <div class="site-description" itemprop="description">记录编程学习与项目实践</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+
+          <span class="site-state-item-count">70</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">129</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+
+
+
+
+<div class="copyright">
+
+  &copy;
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">张陈培骥</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
