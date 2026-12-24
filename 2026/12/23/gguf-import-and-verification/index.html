@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"shanglizcpj.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+
+
+
+
+
+
+
+
+<meta property="og:site_name" content="张陈培骥的个人博客">
+
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="张陈培骥">
+<meta name="twitter:card" content="summary">
+
+
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>把 GGUF 放进模型目录，为什么 Ollama 不一定认识它？ | 张陈培骥的个人博客</title>
+
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+
+<link rel="canonical" href="https://shanglizcpj.github.io/2026/12/23/gguf-import-and-verification/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="把 GGUF 放进模型目录，为什么 Ollama 不一定认识它？">
+<meta property="og:url" content="https://shanglizcpj.github.io/2026/12/23/gguf-import-and-verification/">
+<meta name="description" content="今天在挑选 Hugging Face 上的量化模型时，我连续问了三个问题：能不能用 Ollama 运行、怎样导入模型、能不能直接把下载的文件放进 Ollama 的模型文件夹。最后一个问题看起来只是文件应该存在哪里，其实关系到一个模型服务是怎样管理模型的。">
+<meta property="og:description" content="今天在挑选 Hugging Face 上的量化模型时，我连续问了三个问题：能不能用 Ollama 运行、怎样导入模型、能不能直接把下载的文件放进 Ollama 的模型文件夹。最后一个问题看起来只是文件应该存在哪里，其实关系到一个模型服务是怎样管理模型的。">
+<meta property="article:published_time" content="2026-12-23T14:00:00Z">
+<meta property="article:modified_time" content="2026-12-24T14:02:56Z">
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">张陈培骥的个人博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">软件工程学习记录</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+
+
+          <div class="content post posts-expand">
+
+
+
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+<link itemprop="mainEntityOfPage" href="https://shanglizcpj.github.io/2026/12/23/gguf-import-and-verification/">
+<header class="post-header"><h1 class="post-title" itemprop="name headline">把 GGUF 放进模型目录，为什么 Ollama 不一定认识它？</h1><div class="post-meta"><span class="post-meta-item">发表于 <time itemprop="dateCreated datePublished" datetime="2026-12-23T22:00:00+08:00">2026-12-23</time></span><span class="post-meta-item">分类于 <a href="/categories/学习实践/">学习实践</a></span></div></header>
+<div class="post-body" itemprop="articleBody"><p>今天在挑选 Hugging Face 上的量化模型时，我连续问了三个问题：能不能用 Ollama 运行、怎样导入模型、能不能直接把下载的文件放进 Ollama 的模型文件夹。最后一个问题看起来只是文件应该存在哪里，其实关系到一个模型服务是怎样管理模型的。</p>
+<h2 id="section-1">有权重文件，不等于有一个可调用的模型</h2>
+<p>GGUF 文件是供推理程序读取的一种模型文件格式，可以包含量化后的权重和模型相关元数据。下载一个 GGUF，只完成了获取模型文件这一步。</p>
+<p>Ollama 的本地模型仓库则不只是一个存放 GGUF 的目录。在默认目录下，模型内容由 blobs 存储，模型清单通过 manifests 描述各个模型所需的数据。名称是调用入口，而不是随便一个文件名。这也是为什么把一个文件直接复制到模型仓库，不一定就能在 <code>ollama list</code> 中找到它。</p>
+<p>可以把过程拆成下面三层：</p>
+<table>
+<thead>
+<tr class="header">
+<th>层次</th>
+<th>需要的东西</th>
+<th>检查依据</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>文件</td>
+<td>下载完整且兼容的 GGUF</td>
+<td>文件存在，大小及来源信息可核对</td>
+</tr>
+<tr class="even">
+<td>注册</td>
+<td>模型名称、导入配置</td>
+<td><code>ollama list</code>、<code>ollama show</code></td>
+</tr>
+<tr class="odd">
+<td>推理</td>
+<td>已成功加载并处理输入</td>
+<td>实际响应、<code>ollama ps</code>、运行指标</td>
+</tr>
+</tbody>
+</table>
+<p>这有点像后端开发：把代码文件放在工程里，并没有自动创建一个可访问的 API。</p>
+<h2 id="section-2">用 Modelfile 连接文件和模型名</h2>
+<p>以一个自拟文件名 <code>model.gguf</code> 为例，假定它是已经下载、与当前 Ollama 版本兼容的单文件模型。在同一目录创建一个 <code>Modelfile</code>：</p>
+<pre class="text"><code>FROM ./model.gguf
+PARAMETER num_ctx 4096</code></pre>
+<p>然后执行：</p>
+<pre class="bash"><code>ollama create lab-gguf -f Modelfile
+ollama list
+ollama show lab-gguf
+ollama run lab-gguf</code></pre>
+<p>这里的 <code>FROM</code> 指向原始文件；<code>lab-gguf</code> 是注册之后的模型名称；<code>num_ctx</code> 则是这次配置选择的上下文长度，并不是模型权重大小。</p>
+<p>根据 Ollama 的导入文档，导入 GGUF 不会重新量化它。因此如果源文件已经采用某种量化格式，创建模型并不会自动把它转换成另一种量化精度。如果文件分成多个分片，也需要保留原始分片并按文档声明完整文件集合。</p>
+<h2 id="section-3">加载成功后，速度还要单独验证</h2>
+<p>不同量化方案的文件体积不等于运行时所需内存。除了权重，还有上下文缓存、推理工作区以及系统本身的开销，因此不能仅凭下载大小判断能否流畅地运行。可以先用较短的上下文进行小测试，再逐渐增加，而不是一开始就把上下文设到最大。</p>
+<p>如果模型注册完成，也可以通过本地服务的 API 测试一个普通文本问题：</p>
+<pre class="bash"><code>curl -sS http://127.0.0.1:11434/api/generate \
+  -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;model&quot;:&quot;lab-gguf&quot;,&quot;prompt&quot;:&quot;用一句话解释队列的先进先出。&quot;,&quot;stream&quot;:false}&#39;</code></pre>
+<p>除了回答本身，还可以读取返回的 <code>load_duration</code>、<code>prompt_eval_duration</code>、<code>eval_count</code>、<code>eval_duration</code> 和 <code>total_duration</code>。这些量分别有不同的含义：加载模型、处理输入、生成输出及整次请求的耗时不能混为一谈。</p>
+<p>例如，构造一条教学数据：生成了 120 个 token，生成阶段花了 24 秒，整次请求花了 30 秒。那么：</p>
+<ul>
+<li>生成阶段：120 ÷ 24 = 5 token/s。</li>
+<li>以整次请求耗时计算：120 ÷ 30 = 4 token/s。</li>
+</ul>
+<p>两个数字都正确，只是统计口径不同。这里的数字是用于理解指标的自拟算例，不是我的 Mac 实测速度。</p>
+<h2 id="section-4">下一步：把验证做完整</h2>
+<p>对于后续的离线识图需求，还要区分文本推理和图像推理。能正常回答文字问题，不代表这个导入的模型已经具备可用的视觉能力。要验证图像输入，可以选一张写有随机字符的图片，确认本地服务确实识别出字符，再断网重复测试，并明确整个过程中使用的是本地模型，而不是远程服务。</p>
+<p>今天已经把导入流程和检查点梳理出来了，但具体模型是否完成导入、占用多少内存、实际生成速度如何，还有待在本机记录。原始 GGUF 先保留，至少在确认导入和后续加载正常之前不要删除。</p>
+<p>归根结底，<strong>文件已经下载、模型已经注册、服务能够推理，是三个不同的状态。</strong> 只有把每个状态的证据分开保存，遇到问题时才知道应该从哪一步排查。</p>
+<p>参考：<a href="https://docs.ollama.com/import">Ollama 模型导入</a> · <a href="https://docs.ollama.com/modelfile">Modelfile 说明</a> · <a href="https://docs.ollama.com/api/generate">生成 API</a> · <a href="https://docs.ollama.com/faq">本地运行 FAQ</a></p>
+</div>
+<footer class="post-footer"><div class="post-tags"><a href="/tags/Ollama/" rel="tag"># Ollama</a><a href="/tags/%E6%9C%AC%E5%9C%B0%E6%A8%A1%E5%9E%8B/" rel="tag"># 本地模型</a><a href="/tags/%E6%96%87%E4%BB%B6%E6%A0%BC%E5%BC%8F/" rel="tag"># 文件格式</a></div>
+<div class="post-nav"><div class="post-nav-item"><a href="/2026/12/22/substring-boundary/" rel="prev">‹ 子串截取只是一行复制，为什么边界判断更难？</a></div><div class="post-nav-item"><a href="/2026/12/24/context-budget-and-session-portability/" rel="next">百万 token 的上下文，为什么不应该每次都用满？ ›</a></div></div></footer></article>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+
+
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel"><ol class="nav"><li class="nav-item"><a class="nav-link" href="#section-1"><span class="nav-text">有权重文件，不等于有一个可调用的模型</span></a></li><li class="nav-item"><a class="nav-link" href="#section-2"><span class="nav-text">用 Modelfile 连接文件和模型名</span></a></li><li class="nav-item"><a class="nav-link" href="#section-3"><span class="nav-text">加载成功后，速度还要单独验证</span></a></li><li class="nav-item"><a class="nav-link" href="#section-4"><span class="nav-text">下一步：把验证做完整</span></a></li></ol></div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">张陈培骥</p>
+  <div class="site-description" itemprop="description">记录编程学习与项目实践</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+
+          <span class="site-state-item-count">72</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">129</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+
+
+
+
+<div class="copyright">
+
+  &copy;
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">张陈培骥</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
