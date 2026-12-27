@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 7.3.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/all.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"shanglizcpj.github.io","root":"/","scheme":"Muse","version":"7.8.0","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":false,"show_result":false,"style":null},"back2top":{"enable":true,"sidebar":false,"scrollpercent":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":false,"mediumzoom":false,"lazyload":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":false,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}}};
+  </script>
+
+
+
+
+
+
+
+
+
+<meta property="og:site_name" content="张陈培骥的个人博客">
+
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="张陈培骥">
+<meta name="twitter:card" content="summary">
+
+
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+
+  <title>Wi-Fi 指纹定位：当模型拿不准时，为什么应该允许它不回答？ | 张陈培骥的个人博客</title>
+
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+
+<link rel="canonical" href="https://shanglizcpj.github.io/2026/12/27/wifi-fingerprint-and-abstention/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Wi-Fi 指纹定位：当模型拿不准时，为什么应该允许它不回答？">
+<meta property="og:url" content="https://shanglizcpj.github.io/2026/12/27/wifi-fingerprint-and-abstention/">
+<meta name="description" content="今天在准备人工智能数学实践的期末报告，同时复习了概率论中的置信区间和大学物理中的不确定关系。课程实践选的是一个和室内导航有关的问题：不依赖 GPS，仅根据手机扫描到的 Wi-Fi 信号判断当前位于哪栋楼、哪一层。">
+<meta property="og:description" content="今天在准备人工智能数学实践的期末报告，同时复习了概率论中的置信区间和大学物理中的不确定关系。课程实践选的是一个和室内导航有关的问题：不依赖 GPS，仅根据手机扫描到的 Wi-Fi 信号判断当前位于哪栋楼、哪一层。">
+<meta property="article:published_time" content="2026-12-27T14:00:00Z">
+<meta property="article:modified_time" content="2026-12-27T14:05:12Z">
+
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">张陈培骥的个人博客</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+      <p class="site-subtitle" itemprop="description">软件工程学习记录</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="main-menu menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a>
+
+  </li>
+  </ul>
+</nav>
+
+
+
+
+</div>
+    </header>
+
+
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+
+
+          <div class="content post posts-expand">
+
+
+
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+<link itemprop="mainEntityOfPage" href="https://shanglizcpj.github.io/2026/12/27/wifi-fingerprint-and-abstention/">
+<header class="post-header"><h1 class="post-title" itemprop="name headline">Wi-Fi 指纹定位：当模型拿不准时，为什么应该允许它不回答？</h1><div class="post-meta"><span class="post-meta-item">发表于 <time itemprop="dateCreated datePublished" datetime="2026-12-27T22:00:00+08:00">2026-12-27</time></span><span class="post-meta-item">分类于 <a href="/categories/学习实践/">学习实践</a></span></div></header>
+<div class="post-body" itemprop="articleBody"><p>今天在准备人工智能数学实践的期末报告，同时复习了概率论中的置信区间和大学物理中的不确定关系。课程实践选的是一个和室内导航有关的问题：不依赖 GPS，仅根据手机扫描到的 Wi-Fi 信号判断当前位于哪栋楼、哪一层。</p>
+<p>这个问题有一个很现实的难点。如果系统判断错了，用户可能直接走向错误的楼层。因此，除了提高识别准确率，我也想看看能不能利用数学上的相似度，让系统在证据不足时主动要求确认。</p>
+<h2 id="section-1">1. 把 Wi-Fi 扫描变成向量</h2>
+<p>这次用的是 UCI 的 <a href="https://archive.ics.uci.edu/dataset/310/ujiindoorloc">UJIIndoorLoc</a> 公开数据集。它来自西班牙 Universitat Jaume I 的真实室内测量，不是我在杭电采集的新数据。</p>
+<p>数据包含 21,048 条扫描记录，其中 19,937 条为训练参考，1,111 条为数据集原有的验证记录（本实践作为测试集使用）。每次扫描最多对应 520 个无线接入点的信号强度，另外有楼栋、楼层等标签。</p>
+<p>这里有一个很容易踩的坑。RSSI 通常是负数，而数据中的 100 表示没有检测到这个接入点，并不是信号特别强。如果直接将它作为正常数值计算距离，模型的相似度就可能失真。</p>
+<p>因此先定义非负特征：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>r</mi><mi>j</mi></msub><mo>=</mo><mn>100</mn><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>r</mi><mi>j</mi></msub><mo>+</mo><mn>105</mn><mo>,</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>r</mi><mi>j</mi></msub><mo>≠</mo><mn>100</mn><mi>.</mi></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
+x_j=
+\begin{cases}
+0,&amp;r_j=100,\\
+r_j+105,&amp;r_j\ne100.
+\end{cases}
+</annotation></semantics></math></p>
+<p>例如，接收到 -50 dBm 的信号被编码为 55，-90 dBm 被编码为 15，未检测到的接入点被编码为 0。这样某个接入点是否可见、信号相对强弱才会体现到后续计算中。</p>
+<h2 id="section-2">2. 欧氏距离与余弦相似度有什么区别？</h2>
+<p>欧氏距离比较两个向量的绝对差异：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>𝐲</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msqrt><mrow><munder><mo>∑</mo><mi>j</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>y</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></msqrt><mi>.</mi></mrow><annotation encoding="application/x-tex">
+d(\mathbf{x},\mathbf{y})=\sqrt{\sum_j(x_j-y_j)^2}.
+</annotation></semantics></math></p>
+<p>余弦相似度衡量向量方向的一致程度：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>𝐲</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><msup><mi>𝐱</mi><mi>𝖳</mi></msup><mi>𝐲</mi></mrow><mrow><mo stretchy="false" form="postfix">∥</mo><mi>𝐱</mi><msub><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msub><mo stretchy="false" form="postfix">∥</mo><mi>𝐲</mi><msub><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+s(\mathbf{x},\mathbf{y})=
+\frac{\mathbf{x}^{\mathsf T}\mathbf{y}}
+{\|\mathbf{x}\|_2\|\mathbf{y}\|_2}.
+</annotation></semantics></math></p>
+<p>同一个位置用不同手机扫描，接收到的信号可能整体偏强或偏弱。如果两个非零向量恰好只相差一个正比例系数，余弦相似度不会改变，而欧氏距离会改变。不过真实手机的信号差异不一定满足这种理想情况，所以归一化不是彻底消除设备差异的保证。</p>
+<p>实践中比较了五种方案：欧氏距离、二值余弦、一次幂余弦、平方余弦和立方余弦。平方方案会先将可见信号的非负编码平方，再进行 L2 归一化，使较强的接入点在计算中具有更高的相对权重。</p>
+<p>这并没有直接解决所有信号波动，但提供了一种比盲目增加网络层数更容易解释的特征设计。</p>
+<p>分类时，把楼栋和楼层的组合当作类别。对于每个类别，找到该类别最相似的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> 条参考指纹并计算平均相似度，以得分最高的类别作为预测。这与在整个参考库中找 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> 个近邻再投票的普通 KNN 有所不同。</p>
+<h2 id="section-3">3. 不让同一台手机帮助验证自己</h2>
+<p>容易得到高分的方式，不一定是可靠的评估方式。若同一台手机的近似扫描同时出现在参考库和验证查询中，模型可能学到了设备的特征，而不是位置本身。</p>
+<p>所以参数选择只使用训练参考数据，并在验证每条训练查询时排除来自同一 PHONEID 的全部参考记录。先比较五种方案和 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>10</mn><mo>,</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">k=1,3,5,10,20</annotation></semantics></math>，再根据训练侧验证的正确数选择方案及参数。</p>
+<p>记录中最终选择的是平方余弦、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">k=5</annotation></semantics></math>。在数据集原有的独立文件上进行评估，保存的逐条预测结果为：</p>
+<table>
+<thead>
+<tr class="header">
+<th>方案</th>
+<th style="text-align: right;">楼栋与楼层均正确</th>
+<th style="text-align: right;">联合准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>欧氏距离</td>
+<td style="text-align: right;">997 / 1111</td>
+<td style="text-align: right;">89.74%</td>
+</tr>
+<tr class="even">
+<td>二值余弦</td>
+<td style="text-align: right;">897 / 1111</td>
+<td style="text-align: right;">80.74%</td>
+</tr>
+<tr class="odd">
+<td>一次幂余弦</td>
+<td style="text-align: right;">1029 / 1111</td>
+<td style="text-align: right;">92.62%</td>
+</tr>
+<tr class="even">
+<td>平方余弦</td>
+<td style="text-align: right;">1067 / 1111</td>
+<td style="text-align: right;">96.04%</td>
+</tr>
+<tr class="odd">
+<td>立方余弦</td>
+<td style="text-align: right;">1065 / 1111</td>
+<td style="text-align: right;">95.86%</td>
+</tr>
+</tbody>
+</table>
+<p>平方方案相较欧氏距离净增加 70 条正确预测，相当于约 6.30 个百分点。这个差异来自当前课程实践的固定数据和协议，不代表所有室内环境都会提高这么多。</p>
+<p>值得注意的是，两个文件的设备编号仍然存在重叠。因此，训练阶段排除同设备的验证，和真正完全未见过的新设备测试，不是同一件事。代码另外按测试设备是否曾出现在参考库中统计结果，但如果要实际用于校园导航，还需要在目标建筑重新采集数据验证。</p>
+<h2 id="section-4">4. 96.04% 和 98.88% 并不是同一个指标</h2>
+<p>定位系统总会得出一个最高分，但最高分未必足够可信。于是我让课程实践增加一个简单的确认机制，比较第一和第二候选类别的得分差：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><msub><mi>s</mi><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>−</mo><msub><mi>s</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
+g=s_{\mathrm{best}}-s_{\mathrm{second}}.
+</annotation></semantics></math></p>
+<p>训练侧验证先按目标自动覆盖率 80% 选定分差阈值，再将这条规则固定到测试集上。若分差太小，系统不会自动显示楼层，而是提示用户确认；若一个接入点都没检测到，也直接进入确认流程。</p>
+<p>在 1,111 条测试扫描中，平方余弦方案的结果如下：</p>
+<table>
+<thead>
+<tr class="header">
+<th>输出情况</th>
+<th style="text-align: right;">数量</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>自动输出且正确</td>
+<td style="text-align: right;">886</td>
+</tr>
+<tr class="even">
+<td>自动输出但错误</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="odd">
+<td>请求确认</td>
+<td style="text-align: right;">215</td>
+</tr>
+</tbody>
+</table>
+<p>因此：</p>
+<ul>
+<li>不加拒绝机制时，联合准确率为 1067 / 1111 = 96.04%。</li>
+<li>自动输出覆盖率为 896 / 1111 = 80.65%。</li>
+<li>自动输出样本中的准确率为 886 / 896 = 98.88%。</li>
+</ul>
+<p>如果不看最后那条分母，很容易将 98.88% 当作整个测试集的准确率。事实上，剩余 215 条扫描并没有自动解决，其中也有 181 条本来会被正确分类。</p>
+<p>这就是准确率与覆盖率之间的取舍。系统减少了自动作出错误判断的次数，但代价是要求更多用户参与确认。分差也只是模型的排序得分差，不是经过校准的正确概率，更不能直接当成统计置信区间。</p>
+<h2 id="section-5">5. 丢掉一个最强信号会发生什么？</h2>
+<p>真实环境中的 Wi-Fi 接入点可能临时消失，所以还要考虑输入信号缺失。</p>
+<p>源码中保存了逐条遮蔽测试：对每次扫描移除一个最强的可见接入点，保持其他设置不变。联合识别正确数从 1067 降到 1004，准确率变为 90.37%；自动输出覆盖率则从 80.65% 降到 57.61%。</p>
+<p>这个结果提醒我，平方权重确实更强调强信号，但也可能更依赖强信号。增加确认机制并不能让丢失的信息重新出现，只能在部分情况下避免系统继续作出把握不足的判断。这是对原数据进行的人工遮蔽实验，不是真实断网或者现场硬件测试。</p>
+<p>这次借助 Codex 完成了课程报告和实验源码的整理，产生了 Word、PDF 与源码压缩包。保存的预测表包含全部 1,111 条记录，可以重新检查各项指标的分子和分母。报告生成时也记录了源码包的复现检查。现有结果支持课程层面的方案比较，尚不能证明在实际校园导航中的识别效果。</p>
+<h2 id="section-6">6. 今天其他学习和项目记录</h2>
+<p>概率论复习中，我重新看了上侧分位数、合并样本方差和单侧置信上限。比如在总体方差相等但未知、两个样本独立时，合并样本方差是按自由度加权的：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><mi>w</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>n</mi><mn>1</mn></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>S</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>S</mi><mn>2</mn><mn>2</mn></msubsup></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><mn>2</mn></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+S_w^2=\frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2}.
+</annotation></semantics></math></p>
+<p>它估计的是共同的总体方差，而均值差的置信区间使用的是开平方后的标准差及对应标准误。物理复习中也区分了普朗克常量 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math> 和约化普朗克常量 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mo>=</mo><mi>h</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hbar=h/(2\pi)</annotation></semantics></math>。标准的位置—动量不确定关系以 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℏ</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\hbar/2</annotation></semantics></math> 为下界；不能把题目采用的其他近似写法与标准公式混用。</p>
+<p>项目方面，今天开始进一步整理机器人仿真录像以及科研历史输出的存储方式。代码、配置和结果索引与大体积录像、原始数据适合分开管理。已有一批机器人录像完成网盘文件名及字节数核对，随后清理了可由原片重建的本地上传压缩包，原片仍保留。网盘回下载后进行哈希比对尚未完成，所以不能把这次文件大小核对当成完整的恢复验证。</p>
+<p>对于正在写的科研论文，继续准备独立模型上的外部复核，并明确保护当前论文实验所需要的数据、复现依赖与正在执行的实验目录。此处不展开未公开的实验内容，也不将仍在进行的检查写成最终结果。数学建模集训则继续调整论文目录、章节衔接和摘要表述，使其与正文的实际模型及统计口径保持一致。</p>
+<h2 id="section-7">小结</h2>
+<p>今天的几个任务虽然分属不同课程和项目，但都在反复遇到同一件事：一个数字必须和它产生的条件一起看。</p>
+<p>定位准确率不能脱离覆盖率，置信区间不能脱离抽样假设，网盘文件存在也不能直接替代恢复验证。下一步如果要把 Wi-Fi 指纹进一步用于机器人室内导航，我会优先考虑重新采集目标场景的指纹，并对未见手机、不同时间以及接入点变化分别测试，而不是直接追求更高的单一准确率。</p>
+<p>数据来源：Torres-Sospedra 等，UJIIndoorLoc (2014)，<a href="https://doi.org/10.24432/C5MS59">UCI Machine Learning Repository，DOI: 10.24432/C5MS59</a>。</p>
+</div>
+<footer class="post-footer"><div class="post-tags"><a href="/tags/%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0/" rel="tag"># 机器学习</a><a href="/tags/%E6%95%B0%E5%AD%A6%E5%BB%BA%E6%A8%A1/" rel="tag"># 数学建模</a><a href="/tags/Python/" rel="tag"># Python</a></div>
+<div class="post-nav"><div class="post-nav-item"><a href="/2026/12/26/bcnf-and-dependency-preservation/" rel="prev">‹ 两张表都通过主键检查，合起来却可能违反业务规则？</a></div><div class="post-nav-item"><a href="/archives/">全部文章 ›</a></div></div></footer></article>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          </div>
+
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+
+
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel"><ol class="nav"><li class="nav-item"><a class="nav-link" href="#section-1"><span class="nav-text">1. 把 Wi-Fi 扫描变成向量</span></a></li><li class="nav-item"><a class="nav-link" href="#section-2"><span class="nav-text">2. 欧氏距离与余弦相似度有什么区别？</span></a></li><li class="nav-item"><a class="nav-link" href="#section-3"><span class="nav-text">3. 不让同一台手机帮助验证自己</span></a></li><li class="nav-item"><a class="nav-link" href="#section-4"><span class="nav-text">4. 96.04% 和 98.88% 并不是同一个指标</span></a></li><li class="nav-item"><a class="nav-link" href="#section-5"><span class="nav-text">5. 丢掉一个最强信号会发生什么？</span></a></li><li class="nav-item"><a class="nav-link" href="#section-6"><span class="nav-text">6. 今天其他学习和项目记录</span></a></li><li class="nav-item"><a class="nav-link" href="#section-7"><span class="nav-text">小结</span></a></li></ol></div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">张陈培骥</p>
+  <div class="site-description" itemprop="description">记录编程学习与项目实践</div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+
+          <span class="site-state-item-count">75</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">129</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+  </nav>
+</div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+
+
+
+
+<div class="copyright">
+
+  &copy;
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-heart"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">张陈培骥</span>
+</div>
+  <div class="powered-by">由 <a href="https://hexo.io/" class="theme-link" rel="noopener" target="_blank">Hexo</a> & <a href="https://muse.theme-next.org/" class="theme-link" rel="noopener" target="_blank">NexT.Muse</a> 强力驱动
+  </div>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+
+  <script src="/lib/anime.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body>
+</html>
